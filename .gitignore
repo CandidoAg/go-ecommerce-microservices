@@ -1,0 +1,25 @@
+# Binarios de Go y ejecutables
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+bin/
+tmp/
+
+# Bases de datos locales de SQLite
+*.db
+*.db-journal
+*.db-wal
+data/
+
+# Logs y temporales
+*.log
+air_errors.log
+build-errors.log
+
+# IDEs y sistemas operativos
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

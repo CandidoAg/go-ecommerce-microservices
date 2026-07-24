@@ -1,0 +1,131 @@
+definitions:
+  domain.Order:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: integer
+      items:
+        items:
+          $ref: '#/definitions/domain.OrderItem'
+        type: array
+      status:
+        description: '"CREATED", "COMPLETED", "FAILED"'
+        type: string
+      total_price:
+        type: number
+      user_id:
+        type: integer
+    required:
+    - items
+    - user_id
+    type: object
+  domain.OrderItem:
+    properties:
+      product_id:
+        type: integer
+      quantity:
+        minimum: 1
+        type: integer
+    required:
+    - product_id
+    - quantity
+    type: object
+  http.APIError:
+    properties:
+      error:
+        example: mensaje descriptivo del error
+        type: string
+    type: object
+  http.CreateOrderRequest:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/domain.OrderItem'
+        type: array
+      user_id:
+        example: 1
+        type: integer
+    required:
+    - items
+    - user_id
+    type: object
+info:
+  contact: {}
+paths:
+  /orders:
+    get:
+      description: Devuelve una lista con todas las órdenes registradas en el sistema
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.Order'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.APIError'
+      summary: Listar todos los pedidos
+      tags:
+      - orders
+    post:
+      consumes:
+      - application/json
+      description: Registra un pedido asociándolo a un usuario y una lista de items
+      parameters:
+      - description: Datos de la orden a crear
+        in: body
+        name: order
+        required: true
+        schema:
+          $ref: '#/definitions/http.CreateOrderRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/domain.Order'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.APIError'
+      summary: Crear un nuevo pedido
+      tags:
+      - orders
+  /orders/{id}:
+    get:
+      description: Busca una orden específica mediante su identificador único
+      parameters:
+      - description: ID del pedido
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Order'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.APIError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.APIError'
+      summary: Obtener pedido por ID
+      tags:
+      - orders
+swagger: "2.0"

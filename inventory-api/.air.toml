@@ -1,0 +1,21 @@
+[build]
+# Comando que se ejecuta automáticamente ANTES de cada compilación
+pre_cmd = ["swag init --parseDependency --parseInternal -g main.go -d . -o docs --quiet"]
+
+# Comando para compilar la aplicación
+cmd = "go build -o ./tmp/main.exe ./"
+
+# Binario a ejecutar tras compilar
+bin = "./tmp/main.exe"
+
+# Directorios a vigilar para detectar cambios
+include_ext = ["go", "tpl", "tmpl", "html", "toml"]
+exclude_dir = ["assets", "tmp", "vendor", "testdata", "docs"]
+
+# Retraso en milisegundos antes de compilar tras un cambio
+delay = 1000
+stop_on_error = true
+log = "air_errors.log"
+
+[log]
+time = true

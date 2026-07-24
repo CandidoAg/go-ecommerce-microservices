@@ -1,0 +1,112 @@
+definitions:
+  domain.User:
+    properties:
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+    required:
+    - email
+    - name
+    type: object
+  http.APIError:
+    properties:
+      error:
+        example: mensaje descriptivo del error
+        type: string
+    type: object
+  http.CreateUserRequest:
+    properties:
+      email:
+        example: juan@correo.com
+        type: string
+      name:
+        example: Juan Pérez
+        type: string
+    required:
+    - email
+    - name
+    type: object
+info:
+  contact: {}
+paths:
+  /users:
+    get:
+      description: Devuelve una lista con todos los usuarios registrados
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.User'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.APIError'
+      summary: Listar todos los usuarios
+      tags:
+      - users
+    post:
+      consumes:
+      - application/json
+      description: Registra un usuario nuevo en el sistema
+      parameters:
+      - description: Datos del usuario a crear
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/http.CreateUserRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/domain.User'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.APIError'
+      summary: Crear un nuevo usuario
+      tags:
+      - users
+  /users/{id}:
+    get:
+      description: Busca un usuario específico mediante su ID único
+      parameters:
+      - description: ID del usuario
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.User'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.APIError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.APIError'
+      summary: Obtener usuario por ID
+      tags:
+      - users
+swagger: "2.0"

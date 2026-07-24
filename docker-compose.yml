@@ -1,0 +1,93 @@
+services:
+  gateway:
+    build: ./api-gateway
+    ports:
+      - "8000:8000"
+    networks:
+      - ecommerce-net
+    depends_on:
+      - users-service
+      - orders-service
+      - inventory-service
+      - notifications-service
+
+  users-service:
+    build: ./users-api
+    volumes:
+      - users-data:/app/data
+    networks:
+      - ecommerce-net
+
+  orders-service:
+    build: ./orders-api
+    volumes:
+      - orders-data:/app/data
+    environment:
+      - USERS_URL=http://users-service:8082
+      - INVENTORY_URL=http://inventory-service:8083
+      - NOTIFICATIONS_URL=http://notifications-service:8084
+    networks:
+      - ecommerce-net
+
+  inventory-service:
+    build: ./inventory-api
+    volumes:
+      - inventory-data:/app/data
+    networks:
+      - ecommerce-net
+
+  notifications-service:
+    build: ./notifications-api
+    networks:
+      - ecommerce-net
+
+  adminer:
+    build: ./adminer
+    ports:
+      - "8080:8080"
+    volumes:
+      - orders-data:/var/www/html/orders:ro
+      - users-data:/var/www/html/users:ro
+      - inventory-data:/var/www/html/inventory:ro
+    networks:
+      - ecommerce-net
+  
+  loki:
+    image: grafana/loki:2.9.0
+    ports:
+      - "3100:3100"
+    command: -config.file=/etc/loki/local-config.yaml
+    networks:
+      - ecommerce-net
+
+  promtail:
+    image: grafana/promtail:2.9.0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./promtail-config.yaml:/etc/promtail/config.yaml
+    command: -config.file=/etc/promtail/config.yaml
+    networks:
+      - ecommerce-net
+    depends_on:
+      - loki
+
+  grafana:
+    image: grafana/grafana:10.2.0
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    networks:
+      - ecommerce-net
+    depends_on:
+      - loki
+
+networks:
+  ecommerce-net:
+    driver: bridge
+
+volumes:
+  users-data:
+  orders-data:
+  inventory-data:

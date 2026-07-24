@@ -1,0 +1,161 @@
+definitions:
+  domain.Product:
+    properties:
+      id:
+        type: integer
+      name:
+        type: string
+      price:
+        type: number
+      stock:
+        minimum: 0
+        type: integer
+    required:
+    - name
+    - price
+    - stock
+    type: object
+  http.APIError:
+    properties:
+      error:
+        example: mensaje descriptivo del error
+        type: string
+    type: object
+  http.CreateProductRequest:
+    properties:
+      name:
+        example: Laptop Gamer
+        type: string
+      price:
+        example: 1200.5
+        type: number
+      stock:
+        example: 10
+        minimum: 0
+        type: integer
+    required:
+    - name
+    - price
+    - stock
+    type: object
+  http.DeductRequest:
+    properties:
+      quantity:
+        example: 2
+        minimum: 1
+        type: integer
+    required:
+    - quantity
+    type: object
+info:
+  contact: {}
+paths:
+  /products:
+    get:
+      description: Devuelve el catálogo completo de productos en el inventario
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.Product'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.APIError'
+      summary: Listar productos
+      tags:
+      - products
+    post:
+      consumes:
+      - application/json
+      description: Da de alta un nuevo producto en el inventario con su stock y precio
+      parameters:
+      - description: Datos del producto
+        in: body
+        name: product
+        required: true
+        schema:
+          $ref: '#/definitions/http.CreateProductRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/domain.Product'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.APIError'
+      summary: Crear un nuevo producto
+      tags:
+      - products
+  /products/{id}:
+    get:
+      description: Consulta los detalles y stock actual de un producto mediante su
+        ID
+      parameters:
+      - description: ID del producto
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Product'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.APIError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.APIError'
+      summary: Obtener producto por ID
+      tags:
+      - products
+  /products/{id}/deduct:
+    post:
+      consumes:
+      - application/json
+      description: Reduce la cantidad disponible en el inventario para un producto
+        dado
+      parameters:
+      - description: ID del producto
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Cantidad a descontar
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/http.DeductRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Product'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.APIError'
+      summary: Descontar stock de un producto
+      tags:
+      - products
+swagger: "2.0"
