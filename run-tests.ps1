@@ -1,19 +1,35 @@
 Write-Host "=========================================" -ForegroundColor Cyan
-Write-Host " Ejecutando tests de todos los microservicios" -ForegroundColor Cyan
+Write-Host " Ejecutando Tests y Cobertura" -ForegroundColor Cyan
 Write-Host "=========================================" -ForegroundColor Cyan
 
 $services = @("users-api", "inventory-api", "notifications-api", "orders-api", "api-gateway")
+$totalFailed = 0
 
 foreach ($service in $services) {
-    Write-Host "`n--- Testeando: $service ---" -ForegroundColor Yellow
+    Write-Host "`n--- Testeando y midiendo cobertura: $service ---" -ForegroundColor Yellow
     Push-Location $service
-    go test -v ./...
+
+    # Orden corregida para que Go reconozca bien el archivo de cobertura
+    go test -v ./... -coverprofile=coverage.out -covermode=atomic
+    
     if ($LASTEXITCODE -ne 0) {
         Write-Host "[ERROR] Los tests fallaron en $service" -ForegroundColor Red
+        $totalFailed++
         Pop-Location
-        exit 1
+        continue
     }
+
+    if (Test-Path "coverage.out") {
+        $coverTotal = go tool cover -func=coverage.out | Select-String "total:"
+        Write-Host "Cobertura en $service -> $coverTotal" -ForegroundColor Cyan
+    }
+
     Pop-Location
 }
 
-Write-Host "`n[ÉXITO] ¡Todos los tests de todos los microservicios pasaron correctamente!" -ForegroundColor Green
+if ($totalFailed -gt 0) {
+    Write-Host "`n[ERROR] Hay tests fallidos en la infraestructura." -ForegroundColor Red
+    exit 1
+} else {
+    Write-Host "`n[EXITO] ¡Todos los tests pasaron y la cobertura fue generada!" -ForegroundColor Green
+}

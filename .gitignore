@@ -23,3 +23,6 @@ build-errors.log
 .idea/
 .DS_Store
 Thumbs.db
+
+# covertura files
+*/coverage

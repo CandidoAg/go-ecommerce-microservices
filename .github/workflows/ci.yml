@@ -1,0 +1,54 @@
+name: CI/CD Microservices Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build-and-test:
+    name: Test, Coverage & Package
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        service: [users-api, inventory-api, notifications-api, orders-api, api-gateway]
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.21'
+
+      - name: Run Tests & Check Coverage for ${{ matrix.service }}
+        run: |
+          cd ${{ matrix.service }}
+          go test -v ./... -coverprofile=coverage.out -covermode=atomic
+          
+          # Extraer el porcentaje de cobertura total usando awk
+          COVERAGE=$(go tool cover -func=coverage.out | grep total: | awk '{print $3}' | sed 's/%//')
+          echo "Cobertura en ${{ matrix.service }}: $COVERAGE%"
+          
+          # Validar que sea mayor o igual al 70% (usando bc para comparación decimal)
+          IS_VALID=$(echo "$COVERAGE >= 70.0" | bc)
+          if [ "$IS_VALID" -ne 1 ]; then
+            echo "[ERROR] La cobertura de ${{ matrix.service }} ($COVERAGE%) es menor al 70% mínimo requerido."
+            exit 1
+          fi
+
+      - name: Build Production Binaries for ${{ matrix.service }}
+        run: |
+          cd ${{ matrix.service }}
+          mkdir -p ../bin
+          # Compilación estática optimizada para producción (Linux x64)
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o ../bin/${{ matrix.service }}-linux-amd64 main.go
+
+      - name: Upload Service Package Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.service }}
+          path: bin/${{ matrix.service }}-linux-amd64
