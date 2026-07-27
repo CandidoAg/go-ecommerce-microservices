@@ -15,22 +15,18 @@ jobs:
       matrix:
         service: [users-api, inventory-api, notifications-api, orders-api, api-gateway]
 
-    # Establecemos el directorio de trabajo para todo el job de la matriz
-    defaults:
-      run:
-        working-directory: ${{ matrix.service }}
-
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4 # O la versión más reciente compatible
+        uses: actions/checkout@v6
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v6
         with:
           go-version: '1.21'
           cache-dependency-path: ${{ matrix.service }}/go.sum
 
       - name: Run Tests & Check Coverage
+        working-directory: ${{ matrix.service }}
         run: |
           go test -v ./internal/... -coverprofile=coverage.out -covermode=atomic
           
@@ -46,10 +42,11 @@ jobs:
           fi
 
       - name: Build Production Binaries
+        working-directory: ${{ matrix.service }}
         run: |
-          mkdir -p ../bin
-          # Compilación estática optimizada para producción (Linux x64)
-          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o ../bin/${{ matrix.service }}-linux-amd64 main.go
+          mkdir -p bin
+          # Compilación estática optimizada para producción (Linux x64) guardada localmente en la carpeta del servicio
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o bin/${{ matrix.service }}-linux-amd64 main.go
 
       - name: Upload Service Package Artifact
         uses: actions/upload-artifact@v4
