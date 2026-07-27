@@ -42,7 +42,7 @@ The system is split into autonomous microservices, each managing its own data st
 4. **`inventory-api`:** Product catalog and stock tracking.
 5. **`notifications-api`:** Asynchronous notification and alert dispatching service protected by internal shared secrets.
 6. **`adminer` (Port 8080):** Database management UI configured with passwordless login to inspect SQLite databases (`orders.db`, `users.db`, `inventory.db`) directly in real-time.
-6. **`Observability Stack`:** **Grafana** (Port 3000), **Loki**, and **Promtail** for centralized log aggregation.
+7. **`Observability Stack`:** **Grafana** (Port 3000), **Loki**, and **Promtail** for centralized log aggregation.
 
 ## 🛡️ Security & Zero Trust Architecture
 
