@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// MockOrderRepository simula la base de datos de órdenes en memoria
 type MockOrderRepository struct {
 	orders map[int64]*domain.Order
 	nextID int64
@@ -46,7 +45,6 @@ func (m *MockOrderRepository) GetAll() ([]domain.Order, error) {
 	return list, nil
 }
 
-// MockExternalService simula las llamadas HTTP a users, inventory y notifications
 type MockExternalService struct {
 	ShouldFailUser     bool
 	ShouldFailStock    bool
@@ -134,7 +132,6 @@ func TestGetOrder(t *testing.T) {
 	mockExt := &MockExternalService{}
 	service := usecases.NewOrderService(mockRepo, mockExt)
 
-	// Guardar una orden directamente en el repo de prueba
 	savedOrder := &domain.Order{UserID: 1, TotalPrice: 50.0, Status: "COMPLETED"}
 	_ = mockRepo.Save(savedOrder)
 

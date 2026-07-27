@@ -19,20 +19,17 @@ func TestZeroTrustAuthMiddleware(t *testing.T) {
 		c.Status(http.StatusOK)
 	})
 
-	// Caso 1: Sin secreto del Gateway
 	w1 := httptest.NewRecorder()
 	req1, _ := http.NewRequest("GET", "/test", nil)
 	r.ServeHTTP(w1, req1)
 	assert.Equal(t, http.StatusForbidden, w1.Code)
 
-	// Caso 2: Con secreto pero sin X-User-ID
 	w2 := httptest.NewRecorder()
 	req2, _ := http.NewRequest("GET", "/test", nil)
 	req2.Header.Set("X-Gateway-Secret", "secreto-interno-entre-gateway-y-microservicios")
 	r.ServeHTTP(w2, req2)
 	assert.Equal(t, http.StatusUnauthorized, w2.Code)
 
-	// Caso 3: Con todo correcto
 	w3 := httptest.NewRecorder()
 	req3, _ := http.NewRequest("GET", "/test", nil)
 	req3.Header.Set("X-Gateway-Secret", "secreto-interno-entre-gateway-y-microservicios")

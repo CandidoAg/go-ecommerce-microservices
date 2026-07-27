@@ -25,7 +25,6 @@ func NewInventoryHandler(invService *usecases.InventoryService) *InventoryHandle
 }
 
 func (h *InventoryHandler) RegisterRoutes(r *gin.Engine) {
-	// Logger Estructurado Global
 	r.Use(middleware.StructuredLoggerMiddleware("inventory-service"))
 
 	r.GET("/status", h.Status)

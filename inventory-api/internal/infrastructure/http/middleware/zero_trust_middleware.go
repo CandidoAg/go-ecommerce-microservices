@@ -7,7 +7,6 @@ import (
 
 func ZeroTrustAuthMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		// 1. Opcional: Validar el secreto del Gateway para asegurar que viene del proxy oficial
 		gatewaySecret := c.GetHeader("X-Gateway-Secret")
 		if gatewaySecret != "secreto-interno-entre-gateway-y-microservicios" {
 			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
@@ -16,7 +15,6 @@ func ZeroTrustAuthMiddleware() gin.HandlerFunc {
 			return
 		}
 
-		// 2. Extraer la identidad propagada de forma segura por el Gateway
 		userID := c.GetHeader("X-User-ID")
 		userRole := c.GetHeader("X-User-Role")
 
@@ -27,7 +25,6 @@ func ZeroTrustAuthMiddleware() gin.HandlerFunc {
 			return
 		}
 
-		// 3. Inyectar en el contexto de Gin del microservicio para que los handlers los usen
 		c.Set("user_id", userID)
 		c.Set("user_role", userRole)
 

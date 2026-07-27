@@ -9,7 +9,6 @@ import (
 func TestSendNotification(t *testing.T) {
 	service := usecases.NewNotificationService()
 
-	// Caso 1: Notificación válida
 	notif := &domain.Notification{
 		UserID:  1,
 		Email:   "test@test.com",
@@ -21,7 +20,6 @@ func TestSendNotification(t *testing.T) {
 		t.Fatalf("no esperaba error al enviar notificación: %v", err)
 	}
 
-	// Caso 2: Notificación con campos vacíos
 	invalidNotif := &domain.Notification{
 		UserID:  1,
 		Email:   "",

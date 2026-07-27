@@ -6,7 +6,6 @@ type Notification struct {
     Message string `json:"message" binding:"required,min=5,max=500"`
 }
 
-// NotificationService interface (por si en el futuro queremos cambiar cómo se envían)
 type Notifier interface {
 	Send(notification *Notification) error
 }

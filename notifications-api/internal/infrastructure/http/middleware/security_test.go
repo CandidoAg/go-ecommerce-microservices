@@ -14,7 +14,6 @@ import (
 func TestInternalSecurityMiddleware(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
-	// Caso Fallido: Sin Gateway Secret válido
 	rFail := gin.New()
 	rFail.Use(middleware.InternalSecurityMiddleware())
 	rFail.GET("/test", func(c *gin.Context) { c.Status(http.StatusOK) })
@@ -24,7 +23,6 @@ func TestInternalSecurityMiddleware(t *testing.T) {
 	rFail.ServeHTTP(wFail, reqFail)
 	assert.Equal(t, http.StatusForbidden, wFail.Code)
 
-	// Caso Éxito: Con secreto válido y request ID automático
 	rSuccess := gin.New()
 	rSuccess.Use(middleware.InternalSecurityMiddleware())
 	rSuccess.GET("/test", func(c *gin.Context) { c.Status(http.StatusOK) })

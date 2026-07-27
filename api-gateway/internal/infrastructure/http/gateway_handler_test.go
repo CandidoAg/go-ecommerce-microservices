@@ -122,7 +122,6 @@ func TestRegisterRoutes(t *testing.T) {
 func TestGenerateTestToken_Success(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
-	// 1. Crear servidor mock para simular la respuesta de users-api
 	mockUsersServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, "GET", r.Method)
 		assert.Equal(t, "secreto-interno-entre-gateway-y-microservicios", r.Header.Get("X-Gateway-Secret"))
@@ -142,7 +141,6 @@ func TestGenerateTestToken_Success(t *testing.T) {
 	r := gin.New()
 	h := NewGatewayHandler()
 	
-	// Redirigir el mapa interno del handler hacia la URL del mock server
 	h.serviceUrls["users"] = mockUsersServer.URL
 
 	r.POST("/auth/login", h.GenerateTestToken)
@@ -172,7 +170,6 @@ func TestReverseProxy_BadGatewayOrError(t *testing.T) {
 	r := gin.New()
 	h := NewGatewayHandler()
 
-	// Apuntar un servicio válido a una URL que no existe o va a rechazar la conexión
 	h.serviceUrls["orders"] = "http://localhost:12345"
 
 	r.Any("/orders/*any", h.ReverseProxy)
@@ -181,14 +178,12 @@ func TestReverseProxy_BadGatewayOrError(t *testing.T) {
 	req, _ := http.NewRequest("GET", "/orders/1", nil)
 	r.ServeHTTP(w, req)
 
-	// Debe capturar el error de red y devolver Bad Gateway (502)
 	assert.Equal(t, http.StatusBadGateway, w.Code)
 }
 
 func TestGetMergedSwagger_WithMockTargets(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
-	// Crear servidores mock que devuelvan JSONs de Swagger válidos para cada microservicio
 	mockSwagger := []byte(`{"swagger":"2.0","paths":{"/test-path":{"get":{}}},"definitions":{}}`)
 
 	mockOrders := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -209,7 +204,6 @@ func TestGetMergedSwagger_WithMockTargets(t *testing.T) {
 	r := gin.New()
 	h := NewGatewayHandler()
 
-	// Redirigir los endpoints de swagger del handler hacia los mocks
 	h.swaggerTargets["orders"] = mockOrders.URL + "/swagger/doc.json"
 	h.swaggerTargets["users"] = mockUsers.URL + "/swagger/doc.json"
 	h.swaggerTargets["inventory"] = mockInventory.URL + "/swagger/doc.json"

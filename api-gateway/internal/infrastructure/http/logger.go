@@ -20,7 +20,6 @@ type LogEntry struct {
 	ClientIP    string `json:"client_ip"`
 }
 
-// StructuredLoggerMiddleware emite logs en formato JSON estructurado con el nombre del servicio, la traza y el usuario.
 func StructuredLoggerMiddleware(serviceName string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		start := time.Now()
@@ -30,21 +29,17 @@ func StructuredLoggerMiddleware(serviceName string) gin.HandlerFunc {
 			path = path + "?" + rawQuery
 		}
 
-		// Continuar con el ciclo de la petición
 		c.Next()
 
-		// Recopilar métricas post-petición
 		latency := time.Since(start).Milliseconds()
 		status := c.Writer.Status()
 		clientIP := c.ClientIP()
 
-		// Extraer el Request ID inyectado por los middlewares previos
 		requestID := c.GetString("X-Request-ID")
 		if requestID == "" {
 			requestID = c.GetHeader("X-Request-ID")
 		}
 
-		// Extraer el User ID si el usuario está autenticado
 		userID := c.GetString("user_id")
 
 		entry := LogEntry{
@@ -59,7 +54,6 @@ func StructuredLoggerMiddleware(serviceName string) gin.HandlerFunc {
 			ClientIP:    clientIP,
 		}
 
-		// Volcar a JSON plano en stdout para que Docker/Loki lo recoja
 		jsonBytes, err := json.Marshal(entry)
 		if err == nil {
 			log.Println(string(jsonBytes))

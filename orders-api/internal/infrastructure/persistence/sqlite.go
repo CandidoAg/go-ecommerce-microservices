@@ -46,7 +46,6 @@ func (r *SQLiteOrderRepository) initTable() error {
 }
 
 func (r *SQLiteOrderRepository) Save(order *domain.Order) error {
-	// Serializamos el array de items a JSON para guardarlo cómodamente en SQLite
 	itemsJSON, err := json.Marshal(order.Items)
 	if err != nil {
 		return err

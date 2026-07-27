@@ -43,13 +43,11 @@ func TestRegisterUser(t *testing.T) {
 	mockRepo := NewMockUserRepository()
 	service := usecases.NewUserService(mockRepo)
 
-	// Caso 1: Registro exitoso
 	user, err := service.RegisterUser("Candi", "candi@test.com")
 	assert.NoError(t, err)
 	assert.NotNil(t, user)
 	assert.Equal(t, int64(1), user.ID)
 
-	// Caso 2: Error por campos vacíos
 	_, err = service.RegisterUser("", "")
 	assert.Error(t, err)
 }

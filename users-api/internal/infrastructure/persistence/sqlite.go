@@ -12,14 +12,12 @@ type SQLiteRepository struct {
 	db *sql.DB
 }
 
-// NewSQLiteRepository inicializa la conexión a SQLite y crea la tabla si no existe
 func NewSQLiteRepository(dbPath string) (*SQLiteRepository, error) {
 	db, err := sql.Open("sqlite", dbPath)
 	if err != nil {
 		return nil, fmt.Errorf("error al abrir la base de datos SQLite: %w", err)
 	}
 
-	// Verificar conexión
 	if err := db.Ping(); err != nil {
 		return nil, fmt.Errorf("error al hacer ping a la base de datos: %w", err)
 	}
@@ -32,7 +30,6 @@ func NewSQLiteRepository(dbPath string) (*SQLiteRepository, error) {
 	return repo, nil
 }
 
-// initTable crea la tabla 'users' para que DBeaver pueda verla instantáneamente
 func (r *SQLiteRepository) initTable() error {
 	query := `
 	CREATE TABLE IF NOT EXISTS users (

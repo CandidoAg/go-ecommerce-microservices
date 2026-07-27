@@ -69,7 +69,6 @@ func TestSendNotificationHandler_BadRequestJSON(t *testing.T) {
 func TestSendNotificationHandler_ServiceError(t *testing.T) {
 	r := setupTestRouter()
 
-	// Datos vacíos que harán fallar al service
 	notif := domain.Notification{
 		UserID:  1,
 		Email:   "",

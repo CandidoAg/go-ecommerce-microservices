@@ -19,13 +19,11 @@ func TestInternalSecurityMiddleware(t *testing.T) {
 		c.Status(http.StatusOK)
 	})
 
-	// Caso 1: Sin secreto correcto -> Prohibido
 	w1 := httptest.NewRecorder()
 	req1, _ := http.NewRequest("GET", "/test", nil)
 	r.ServeHTTP(w1, req1)
 	assert.Equal(t, http.StatusForbidden, w1.Code)
 
-	// Caso 2: Con secreto correcto -> Éxito
 	w2 := httptest.NewRecorder()
 	req2, _ := http.NewRequest("GET", "/test", nil)
 	req2.Header.Set("X-Gateway-Secret", "secreto-interno-entre-gateway-y-microservicios")

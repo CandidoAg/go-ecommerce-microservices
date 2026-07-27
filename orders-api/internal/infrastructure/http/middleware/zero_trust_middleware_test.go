@@ -14,7 +14,6 @@ import (
 func TestZeroTrustAuthMiddleware(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
-	// Fallo por Gateway Secret incorrecto
 	r1 := gin.New()
 	r1.Use(middleware.ZeroTrustAuthMiddleware())
 	r1.GET("/test", func(c *gin.Context) { c.Status(http.StatusOK) })
@@ -24,7 +23,6 @@ func TestZeroTrustAuthMiddleware(t *testing.T) {
 	r1.ServeHTTP(w1, req1)
 	assert.Equal(t, http.StatusForbidden, w1.Code)
 
-	// Fallo por User ID ausente
 	r2 := gin.New()
 	r2.Use(middleware.ZeroTrustAuthMiddleware())
 	r2.GET("/test", func(c *gin.Context) { c.Status(http.StatusOK) })
@@ -35,7 +33,6 @@ func TestZeroTrustAuthMiddleware(t *testing.T) {
 	r2.ServeHTTP(w2, req2)
 	assert.Equal(t, http.StatusUnauthorized, w2.Code)
 
-	// Éxito
 	r3 := gin.New()
 	r3.Use(middleware.ZeroTrustAuthMiddleware())
 	r3.GET("/test", func(c *gin.Context) { c.Status(http.StatusOK) })

@@ -26,7 +26,6 @@ func NewUserHandler(userService *usecases.UserService) *UserHandler {
 }
 
 func (h *UserHandler) RegisterRoutes(r *gin.Engine) {
-	// Logger Estructurado Global
 	r.Use(middleware.StructuredLoggerMiddleware("users-service"))
 	
 	r.GET("/status", h.Status)

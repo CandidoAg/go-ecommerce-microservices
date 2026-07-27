@@ -17,7 +17,6 @@ func (s *NotificationService) SendNotification(notif *domain.Notification) error
 		return errors.New("el correo y el mensaje son obligatorios para notificar")
 	}
 
-	// Simulamos el envío de un email o alerta en segundo plano
 	log.Printf("[NOTIFICATIONS-API] 📧 Enviando correo a %s (User ID: %d): %s", notif.Email, notif.UserID, notif.Message)
 	
 	return nil

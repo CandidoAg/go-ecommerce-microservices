@@ -23,7 +23,6 @@ func NewNotificationHandler(notifService *usecases.NotificationService) *Notific
 }
 
 func (h *NotificationHandler) RegisterRoutes(r *gin.Engine) {
-	// Logger Estructurado Global
 	r.Use(middleware.StructuredLoggerMiddleware("notifications-service"))
 
 	r.GET("/status", h.Status)

@@ -120,7 +120,6 @@ func TestCreateOrderHandler_BadRequest(t *testing.T) {
 func TestCreateOrderHandler_ServiceError(t *testing.T) {
 	r, _ := setupHandlerRouter()
 
-	// Forzar error de usuario no encontrado en el mock externo
 	payload := infrathttp.CreateOrderRequest{
 		UserID: 99,
 		Items:  []domain.OrderItem{{ProductID: 1, Quantity: 1}},

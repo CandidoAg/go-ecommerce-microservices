@@ -31,7 +31,6 @@ func TestRateLimiterMiddleware_Exceeded(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
 	
-	// Creamos un limitador sumamente estricto: 1 token de ráfaga y capacidad muy baja
 	limiter := NewRateLimiter(0.001, 1)
 	r.Use(limiter.Middleware())
 	
@@ -39,12 +38,10 @@ func TestRateLimiterMiddleware_Exceeded(t *testing.T) {
 		c.Status(http.StatusOK)
 	})
 
-	// Primera petición (debería pasar o consumir el token)
 	w1 := httptest.NewRecorder()
 	req1, _ := http.NewRequest("GET", "/test", nil)
 	r.ServeHTTP(w1, req1)
 
-	// Segunda petición inmediata (debería bloquearse por el rate limiter)
 	w2 := httptest.NewRecorder()
 	req2, _ := http.NewRequest("GET", "/test", nil)
 	r.ServeHTTP(w2, req2)

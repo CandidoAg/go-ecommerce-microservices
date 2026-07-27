@@ -79,7 +79,6 @@ func TestRegisterRoutes(t *testing.T) {
 	service := usecases.NewUserService(repo)
 	handler := apihttp.NewUserHandler(service)
 
-	// Esto ejecuta explícitamente RegisterRoutes para cubrirlo
 	handler.RegisterRoutes(r)
 
 	w := httptest.NewRecorder()

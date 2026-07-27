@@ -66,7 +66,6 @@ func TestCreateProduct_Success(t *testing.T) {
 func TestCreateProduct_BadRequest(t *testing.T) {
 	r, _ := setupTestRouter()
 
-	// JSON inválido por restricciones de binding (price <= 0)
 	payload := map[string]interface{}{
 		"name":  "Bad Product",
 		"stock": 5,
@@ -102,21 +101,18 @@ func TestGetProductByID(t *testing.T) {
 	r, service := setupTestRouter()
 	p, _ := service.CreateProduct("Monitor", 2, 150.0)
 
-	// Caso éxito
 	w := httptest.NewRecorder()
 	req, _ := http.NewRequest("GET", "/products/1", nil)
 	setAuthHeaders(req)
 	r.ServeHTTP(w, req)
 	assert.Equal(t, http.StatusOK, w.Code)
 
-	// Caso ID inválido (no numérico)
 	w2 := httptest.NewRecorder()
 	req2, _ := http.NewRequest("GET", "/products/abc", nil)
 	setAuthHeaders(req2)
 	r.ServeHTTP(w2, req2)
 	assert.Equal(t, http.StatusBadRequest, w2.Code)
 
-	// Caso No Encontrado
 	w3 := httptest.NewRecorder()
 	req3, _ := http.NewRequest("GET", "/products/999", nil)
 	setAuthHeaders(req3)
@@ -130,7 +126,6 @@ func TestDeductStock_Handler(t *testing.T) {
 	r, service := setupTestRouter()
 	service.CreateProduct("Teclado", 10, 50.0)
 
-	// Caso Éxito
 	payload := map[string]int{"quantity": 3}
 	body, _ := json.Marshal(payload)
 
@@ -141,7 +136,6 @@ func TestDeductStock_Handler(t *testing.T) {
 	r.ServeHTTP(w, req)
 	assert.Equal(t, http.StatusOK, w.Code)
 
-	// Caso ID inválido
 	w2 := httptest.NewRecorder()
 	req2, _ := http.NewRequest("POST", "/products/abc/deduct", bytes.NewBuffer(body))
 	req2.Header.Set("Content-Type", "application/json")
@@ -149,7 +143,6 @@ func TestDeductStock_Handler(t *testing.T) {
 	r.ServeHTTP(w2, req2)
 	assert.Equal(t, http.StatusBadRequest, w2.Code)
 
-	// Caso JSON de deducción inválido
 	w3 := httptest.NewRecorder()
 	req3, _ := http.NewRequest("POST", "/products/1/deduct", bytes.NewBuffer([]byte("invalid")))
 	req3.Header.Set("Content-Type", "application/json")
@@ -157,7 +150,6 @@ func TestDeductStock_Handler(t *testing.T) {
 	r.ServeHTTP(w3, req3)
 	assert.Equal(t, http.StatusBadRequest, w3.Code)
 
-	// Caso Error de negocio (descontar más stock del disponible)
 	payloadFail := map[string]int{"quantity": 100}
 	bodyFail, _ := json.Marshal(payloadFail)
 	w4 := httptest.NewRecorder()
@@ -171,13 +163,11 @@ func TestDeductStock_Handler(t *testing.T) {
 func TestSecurityMiddlewares_UnauthorizedAndForbidden(t *testing.T) {
 	r, _ := setupTestRouter()
 
-	// Sin headers de Gateway Secret -> Debería fallar con 403 Forbidden
 	w := httptest.NewRecorder()
 	req, _ := http.NewRequest("GET", "/products", nil)
 	r.ServeHTTP(w, req)
 	assert.Equal(t, http.StatusForbidden, w.Code)
 
-	// Con Gateway Secret pero sin X-User-ID -> Debería fallar con 401 Unauthorized en ZeroTrust
 	w2 := httptest.NewRecorder()
 	req2, _ := http.NewRequest("GET", "/products", nil)
 	req2.Header.Set("X-Gateway-Secret", "secreto-interno-entre-gateway-y-microservicios")

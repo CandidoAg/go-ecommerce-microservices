@@ -25,7 +25,6 @@ func NewOrderService(orderRepo domain.OrderRepository, external ExternalService)
 }
 
 func (s *OrderService) CreateOrder(userID int64, items []domain.OrderItem) (*domain.Order, error) {
-	// 1. Verificar si el usuario existe y obtener su email
 	exists, email, err := s.external.CheckUser(userID)
 	if err != nil || !exists {
 		return nil, errors.New("el usuario no existe o no está disponible")
@@ -33,7 +32,6 @@ func (s *OrderService) CreateOrder(userID int64, items []domain.OrderItem) (*dom
 
 	var totalPrice float64 = 0
 
-	// 2. Procesar ítems y descontar stock de inventario
 	for _, item := range items {
 		subtotal, err := s.external.DeductStock(item.ProductID, item.Quantity)
 		if err != nil {
@@ -42,7 +40,6 @@ func (s *OrderService) CreateOrder(userID int64, items []domain.OrderItem) (*dom
 		totalPrice += subtotal
 	}
 
-	// 3. Crear el objeto order
 	order := &domain.Order{
 		UserID:     userID,
 		Items:      items,
@@ -50,12 +47,10 @@ func (s *OrderService) CreateOrder(userID int64, items []domain.OrderItem) (*dom
 		Status:     "COMPLETED",
 	}
 
-	// 4. Guardar en SQLite (orders.db)
 	if err := s.orderRepo.Save(order); err != nil {
 		return nil, err
 	}
 
-	// 5. Notificar al usuario (no bloqueamos el flujo principal si falla, pero lo disparamos)
 	msg := fmt.Sprintf("¡Tu pedido #%d ha sido confirmado por un total de $%.2f!", order.ID, order.TotalPrice)
 	_ = s.external.SendNotification(userID, email, msg)
 

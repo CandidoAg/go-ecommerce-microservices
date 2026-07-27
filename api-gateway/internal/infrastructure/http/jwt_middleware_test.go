@@ -29,7 +29,6 @@ func TestJWTMiddleware_MissingHeader(t *testing.T) {
 func TestJWTMiddleware_ValidToken(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	
-	// Generar un token válido de prueba
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"user_id": int64(1),
 		"role":    "customer",
@@ -62,7 +61,6 @@ func TestJWTMiddleware_InvalidHeaderFormat(t *testing.T) {
 
 	w := httptest.NewRecorder()
 	req, _ := http.NewRequest("GET", "/test", nil)
-	// Formato sin la palabra "Bearer " o mal estructurado
 	req.Header.Set("Authorization", "InvalidTokenFormat")
 	r.ServeHTTP(w, req)
 
@@ -72,7 +70,6 @@ func TestJWTMiddleware_InvalidHeaderFormat(t *testing.T) {
 func TestJWTMiddleware_ExpiredToken(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	
-	// Generar un token ya expirado (exp en el pasado)
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"user_id": int64(1),
 		"role":    "customer",

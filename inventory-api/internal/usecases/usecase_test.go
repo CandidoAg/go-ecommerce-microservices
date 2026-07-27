@@ -55,7 +55,6 @@ func TestCreateAndDeductStock(t *testing.T) {
 	mockRepo := NewMockInventoryRepository()
 	service := usecases.NewInventoryService(mockRepo)
 
-	// 1. Crear un producto
 	prod, err := service.CreateProduct("Teclado Mecánico", 10, 59.99)
 	if err != nil {
 		t.Fatalf("no esperaba error al crear producto: %v", err)
@@ -65,7 +64,6 @@ func TestCreateAndDeductStock(t *testing.T) {
 		t.Errorf("datos de producto incorrectos: %+v", prod)
 	}
 
-	// 2. Descontar stock correctamente
 	err = service.DeductStock(1, 4)
 	if err != nil {
 		t.Fatalf("no esperaba error al descontar stock: %v", err)
@@ -76,7 +74,6 @@ func TestCreateAndDeductStock(t *testing.T) {
 		t.Errorf("esperaba stock 6, obtuve %d", updated.Stock)
 	}
 
-	// 3. Fallar al intentar descontar más stock del disponible
 	err = service.DeductStock(1, 100)
 	if err == nil {
 		t.Error("esperaba un error por stock insuficiente, pero obtuve nil")
@@ -87,7 +84,6 @@ func TestListProducts_Success(t *testing.T) {
 	mockRepo := NewMockInventoryRepository()
 	service := usecases.NewInventoryService(mockRepo)
 
-	// Crear un par de productos
 	_, _ = service.CreateProduct("Mouse", 15, 20.0)
 	_, _ = service.CreateProduct("Monitor", 5, 200.0)
 
@@ -105,7 +101,6 @@ func TestCreateProduct_ValidationErrors(t *testing.T) {
 	mockRepo := NewMockInventoryRepository()
 	service := usecases.NewInventoryService(mockRepo)
 
-	// Nombre vacío o precio menor/igual a cero
 	_, err := service.CreateProduct("", 10, 50.0)
 	if err == nil {
 		t.Error("esperaba error por nombre vacío")
@@ -121,7 +116,6 @@ func TestDeductStock_Errors(t *testing.T) {
 	mockRepo := NewMockInventoryRepository()
 	service := usecases.NewInventoryService(mockRepo)
 
-	// Intentar descontar de un producto que no existe
 	err := service.DeductStock(999, 5)
 	if err == nil {
 		t.Error("esperaba error por producto no encontrado")

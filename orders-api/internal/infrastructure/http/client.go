@@ -23,7 +23,6 @@ func NewHttpClient(usersURL, inventoryURL, notificationsURL string) *HttpClient 
 	}
 }
 
-// Ejemplo de cómo deberías tener tu función CheckUser en el cliente de orders-service:
 func (c *HttpClient) CheckUser(userID int64) (bool, string, error) {
     url := fmt.Sprintf("%s/users/%d", c.usersURL, userID)
     
@@ -54,18 +53,15 @@ func (c *HttpClient) CheckUser(userID int64) (bool, string, error) {
     return true, user.Email, nil
 }
 
-// DeductStock descuenta stock llamando a inventory-api de forma segura
 func (c *HttpClient) DeductStock(productID int64, quantity int) (float64, error) {
 	client := &http.Client{}
 
-	// 1. Obtener el producto usando http.NewRequest para añadir cabeceras
 	getURL := fmt.Sprintf("%s/products/%d", c.inventoryURL, productID)
 	reqGet, err := http.NewRequest("GET", getURL, nil)
 	if err != nil {
 		return 0, err
 	}
 
-	// Inyectar cabeceras internas de seguridad
 	reqGet.Header.Set("X-Gateway-Secret", "secreto-interno-entre-gateway-y-microservicios")
 	reqGet.Header.Set("X-User-ID", "0")
 	reqGet.Header.Set("X-User-Role", "admin")
@@ -87,7 +83,6 @@ func (c *HttpClient) DeductStock(productID int64, quantity int) (float64, error)
 		return 0, err
 	}
 
-	// 2. Hacer el POST para descontar stock usando http.NewRequest para añadir cabeceras
 	bodyData, _ := json.Marshal(map[string]int{"quantity": quantity})
 	postURL := fmt.Sprintf("%s/products/%d/deduct", c.inventoryURL, productID)
 	
@@ -114,7 +109,6 @@ func (c *HttpClient) DeductStock(productID int64, quantity int) (float64, error)
 	return product.Price * float64(quantity), nil
 }
 
-// SendNotification dispara el aviso a notifications-api de forma segura
 func (c *HttpClient) SendNotification(userID int64, email, message string) error {
 	payload := map[string]interface{}{
 		"user_id": userID,
@@ -132,7 +126,6 @@ func (c *HttpClient) SendNotification(userID int64, email, message string) error
 		return err
 	}
 
-	// Añadir todas las cabeceras de seguridad que exige el ZeroTrustAuthMiddleware
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Gateway-Secret", "secreto-interno-entre-gateway-y-microservicios")
 	req.Header.Set("X-User-ID", strconv.FormatInt(userID, 10))

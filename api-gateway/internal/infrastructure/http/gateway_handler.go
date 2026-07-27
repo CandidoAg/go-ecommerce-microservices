@@ -35,7 +35,6 @@ func NewGatewayHandler() *GatewayHandler {
 }
 
 func (h *GatewayHandler) GenerateTestToken(c *gin.Context) {
-	// 1. Leer las credenciales enviadas en el body (ej. email)
 	var loginReq struct {
 		Email    string `json:"email"`
 		Password string `json:"password"`
@@ -45,14 +44,12 @@ func (h *GatewayHandler) GenerateTestToken(c *gin.Context) {
 		return
 	}
 
-	// 2. Preparar la petición interna al microservicio de usuarios para listar y buscar el ID
 	reqUsers, err := http.NewRequest("GET", h.serviceUrls["users"]+"/users", nil)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Error al preparar petición interna"})
 		return
 	}
 
-	// Propagar el secreto interno, el rol de admin y un ID de sistema para pasar el ZeroTrustAuthMiddleware
 	reqUsers.Header.Set("X-Gateway-Secret", "secreto-interno-entre-gateway-y-microservicios")
 	reqUsers.Header.Set("X-User-Role", "admin")
 	reqUsers.Header.Set("X-User-ID", "0")
@@ -76,7 +73,6 @@ func (h *GatewayHandler) GenerateTestToken(c *gin.Context) {
 		return
 	}
 
-	// 3. Buscar el usuario por email en la lista obtenida
 	var realUserID int64 = 0
 	for _, u := range users {
 		if u.Email == loginReq.Email {
@@ -90,7 +86,6 @@ func (h *GatewayHandler) GenerateTestToken(c *gin.Context) {
 		return
 	}
 
-	// 4. Generar el token JWT con el ID real encontrado dinámicamente
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"user_id": realUserID,
 		"role":    "customer",
@@ -111,13 +106,10 @@ func (h *GatewayHandler) GenerateTestToken(c *gin.Context) {
 }
 
 func (h *GatewayHandler) RegisterRoutes(router *gin.Engine) {
-    // 0. Logger Estructurado Global
     router.Use(StructuredLoggerMiddleware("api-gateway"))
 
-    // 1. Middleware Global de Trazabilidad (Request ID)
     router.Use(RequestIDMiddleware())
 
-    // 2. Middleware de Security Headers
     router.Use(func(c *gin.Context) {
         c.Writer.Header().Set("X-Frame-Options", "DENY")
         c.Writer.Header().Set("X-Content-Type-Options", "nosniff")
@@ -126,11 +118,9 @@ func (h *GatewayHandler) RegisterRoutes(router *gin.Engine) {
         c.Next()
     })
 
-    // 3. Middleware de Rate Limiting
     limiter := NewRateLimiter(10.0, 20)
     router.Use(limiter.Middleware())
 
-    // CORS
     router.Use(func(c *gin.Context) {
         c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
         c.Writer.Header().Set("Access-Control-Allow-Credentials", "true")
@@ -143,18 +133,15 @@ func (h *GatewayHandler) RegisterRoutes(router *gin.Engine) {
         c.Next()
     })
 
-    // --- RUTAS PÚBLICAS ---
     router.GET("/", h.Welcome)
     router.POST("/auth/login", h.GenerateTestToken)
 
-    // --- SWAGGER PERSONALIZADO ---
     router.GET("/swagger", func(c *gin.Context) {
         c.File("templates/swagger.html")
     })
     router.GET("/api/swagger/merged-doc.json", h.GetMergedSwagger)
     router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler, ginSwagger.URL("/api/swagger/merged-doc.json")))
 
-    // --- RUTAS PROTEGIDAS ---
     protected := router.Group("/")
     protected.Use(JWTMiddleware())
     {
@@ -200,14 +187,12 @@ func (h *GatewayHandler) ReverseProxy(c *gin.Context) {
 		return
 	}
 
-	// 1. Copiar cabeceras limpias del cliente
 	for key, values := range c.Request.Header {
 		for _, value := range values {
 			req.Header.Add(key, value)
 		}
 	}
 
-	// 2. PROPAGACIÓN SEGURA Y TRAZABILIDAD (Zero Trust & Observabilidad):
 	if userID, exists := c.Get("user_id"); exists {
 		req.Header.Set("X-User-ID", fmt.Sprintf("%v", userID))
 	}
@@ -215,12 +200,10 @@ func (h *GatewayHandler) ReverseProxy(c *gin.Context) {
 		req.Header.Set("X-User-Role", fmt.Sprintf("%v", role))
 	}
 	
-	// Asegurar que el Request ID generado/capturado viaje al microservicio interno
 	if reqID, exists := c.Get("X-Request-ID"); exists {
 		req.Header.Set("X-Request-ID", fmt.Sprintf("%v", reqID))
 	}
 
-	// Secreto compartido interno
 	req.Header.Set("X-Gateway-Secret", "secreto-interno-entre-gateway-y-microservicios")
 
 	client := &http.Client{}
@@ -241,7 +224,6 @@ func (h *GatewayHandler) ReverseProxy(c *gin.Context) {
 }
 
 func (h *GatewayHandler) GetMergedSwagger(c *gin.Context) {
-	// ... (Tu lógica existente de swagger se mantiene intacta)
 	merged := map[string]interface{}{
 		"swagger": "2.0",
 		"info": map[string]interface{}{
