@@ -82,3 +82,48 @@ func TestCreateAndDeductStock(t *testing.T) {
 		t.Error("esperaba un error por stock insuficiente, pero obtuve nil")
 	}
 }
+
+func TestListProducts_Success(t *testing.T) {
+	mockRepo := NewMockInventoryRepository()
+	service := usecases.NewInventoryService(mockRepo)
+
+	// Crear un par de productos
+	_, _ = service.CreateProduct("Mouse", 15, 20.0)
+	_, _ = service.CreateProduct("Monitor", 5, 200.0)
+
+	products, err := service.ListProducts()
+	if err != nil {
+		t.Fatalf("no esperaba error al listar productos: %v", err)
+	}
+
+	if len(products) != 2 {
+		t.Errorf("esperaba 2 productos, obtuve %d", len(products))
+	}
+}
+
+func TestCreateProduct_ValidationErrors(t *testing.T) {
+	mockRepo := NewMockInventoryRepository()
+	service := usecases.NewInventoryService(mockRepo)
+
+	// Nombre vacío o precio menor/igual a cero
+	_, err := service.CreateProduct("", 10, 50.0)
+	if err == nil {
+		t.Error("esperaba error por nombre vacío")
+	}
+
+	_, err2 := service.CreateProduct("Producto", 10, 0)
+	if err2 == nil {
+		t.Error("esperaba error por precio igual a cero")
+	}
+}
+
+func TestDeductStock_Errors(t *testing.T) {
+	mockRepo := NewMockInventoryRepository()
+	service := usecases.NewInventoryService(mockRepo)
+
+	// Intentar descontar de un producto que no existe
+	err := service.DeductStock(999, 5)
+	if err == nil {
+		t.Error("esperaba error por producto no encontrado")
+	}
+}

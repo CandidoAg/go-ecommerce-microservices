@@ -23,8 +23,10 @@ definitions:
   domain.OrderItem:
     properties:
       product_id:
+        minimum: 1
         type: integer
       quantity:
+        maximum: 100
         minimum: 1
         type: integer
     required:
@@ -42,9 +44,11 @@ definitions:
       items:
         items:
           $ref: '#/definitions/domain.OrderItem'
+        minItems: 1
         type: array
       user_id:
         example: 1
+        minimum: 1
         type: integer
     required:
     - items

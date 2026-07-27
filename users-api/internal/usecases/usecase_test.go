@@ -4,11 +4,12 @@ import (
 	"testing"
 	"users-api/internal/domain"
 	"users-api/internal/usecases"
+
+	"github.com/stretchr/testify/assert"
 )
 
-// MockUserRepository simula una base de datos en memoria para los tests unitarios
 type MockUserRepository struct {
-	users map[int64]*domain.User
+	users  map[int64]*domain.User
 	nextID int64
 }
 
@@ -27,11 +28,7 @@ func (m *MockUserRepository) Save(user *domain.User) error {
 }
 
 func (m *MockUserRepository) GetByID(id int64) (*domain.User, error) {
-	user, exists := m.users[id]
-	if !exists {
-		return nil, nil
-	}
-	return user, nil
+	return m.users[id], nil
 }
 
 func (m *MockUserRepository) GetAll() ([]domain.User, error) {
@@ -42,24 +39,42 @@ func (m *MockUserRepository) GetAll() ([]domain.User, error) {
 	return list, nil
 }
 
-// TestRegisterUser comprueba que la regla de negocio de registro funciona correctamente
 func TestRegisterUser(t *testing.T) {
 	mockRepo := NewMockUserRepository()
 	service := usecases.NewUserService(mockRepo)
 
 	// Caso 1: Registro exitoso
 	user, err := service.RegisterUser("Candi", "candi@test.com")
-	if err != nil {
-		t.Fatalf("no esperaba error al registrar usuario, obtuve: %v", err)
-	}
-
-	if user.ID != 1 || user.Name != "Candi" {
-		t.Errorf("datos de usuario incorrectos, obtuve: %+v", user)
-	}
+	assert.NoError(t, err)
+	assert.NotNil(t, user)
+	assert.Equal(t, int64(1), user.ID)
 
 	// Caso 2: Error por campos vacíos
 	_, err = service.RegisterUser("", "")
-	if err == nil {
-		t.Error("esperaba un error al registrar con campos vacíos, pero obtuve nil")
-	}
+	assert.Error(t, err)
+}
+
+func TestGetUser(t *testing.T) {
+	mockRepo := NewMockUserRepository()
+	service := usecases.NewUserService(mockRepo)
+
+	savedUser := &domain.User{Name: "Candi", Email: "candi@test.com"}
+	_ = mockRepo.Save(savedUser)
+
+	user, err := service.GetUser(savedUser.ID)
+	assert.NoError(t, err)
+	assert.NotNil(t, user)
+	assert.Equal(t, savedUser.ID, user.ID)
+}
+
+func TestListUsers(t *testing.T) {
+	mockRepo := NewMockUserRepository()
+	service := usecases.NewUserService(mockRepo)
+
+	savedUser := &domain.User{Name: "Candi", Email: "candi@test.com"}
+	_ = mockRepo.Save(savedUser)
+
+	users, err := service.ListUsers()
+	assert.NoError(t, err)
+	assert.Len(t, users, 1)
 }

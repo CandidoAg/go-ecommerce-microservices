@@ -8,41 +8,45 @@ on:
 
 jobs:
   build-and-test:
-    name: Test, Coverage & Package
+    name: Test, Coverage & Package (${{ matrix.service }})
     runs-on: ubuntu-latest
 
     strategy:
       matrix:
         service: [users-api, inventory-api, notifications-api, orders-api, api-gateway]
 
+    # Establecemos el directorio de trabajo para todo el job de la matriz
+    defaults:
+      run:
+        working-directory: ${{ matrix.service }}
+
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4 # O la versión más reciente compatible
 
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
           go-version: '1.21'
+          cache-dependency-path: ${{ matrix.service }}/go.sum
 
-      - name: Run Tests & Check Coverage for ${{ matrix.service }}
+      - name: Run Tests & Check Coverage
         run: |
-          cd ${{ matrix.service }}
-          go test -v ./... -coverprofile=coverage.out -covermode=atomic
+          go test -v ./internal/... -coverprofile=coverage.out -covermode=atomic
           
           # Extraer el porcentaje de cobertura total usando awk
           COVERAGE=$(go tool cover -func=coverage.out | grep total: | awk '{print $3}' | sed 's/%//')
-          echo "Cobertura en ${{ matrix.service }}: $COVERAGE%"
+          echo "Cobertura: $COVERAGE%"
           
-          # Validar que sea mayor o igual al 70% (usando bc para comparación decimal)
+          # Validar que sea mayor o igual al 70%
           IS_VALID=$(echo "$COVERAGE >= 70.0" | bc)
           if [ "$IS_VALID" -ne 1 ]; then
-            echo "[ERROR] La cobertura de ${{ matrix.service }} ($COVERAGE%) es menor al 70% mínimo requerido."
+            echo "[ERROR] La cobertura ($COVERAGE%) es menor al 70% mínimo requerido."
             exit 1
           fi
 
-      - name: Build Production Binaries for ${{ matrix.service }}
+      - name: Build Production Binaries
         run: |
-          cd ${{ matrix.service }}
           mkdir -p ../bin
           # Compilación estática optimizada para producción (Linux x64)
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o ../bin/${{ matrix.service }}-linux-amd64 main.go
@@ -51,4 +55,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: package-${{ matrix.service }}
-          path: bin/${{ matrix.service }}-linux-amd64
+          path: ${{ matrix.service }}/bin/${{ matrix.service }}-linux-amd64

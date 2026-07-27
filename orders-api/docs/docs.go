@@ -170,10 +170,12 @@ const docTemplate = `{
             ],
             "properties": {
                 "product_id": {
-                    "type": "integer"
+                    "type": "integer",
+                    "minimum": 1
                 },
                 "quantity": {
                     "type": "integer",
+                    "maximum": 100,
                     "minimum": 1
                 }
             }
@@ -196,12 +198,14 @@ const docTemplate = `{
             "properties": {
                 "items": {
                     "type": "array",
+                    "minItems": 1,
                     "items": {
                         "$ref": "#/definitions/domain.OrderItem"
                     }
                 },
                 "user_id": {
                     "type": "integer",
+                    "minimum": 1,
                     "example": 1
                 }
             }

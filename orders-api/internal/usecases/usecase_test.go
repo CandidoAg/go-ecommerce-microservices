@@ -3,8 +3,11 @@ package usecases_test
 import (
 	"errors"
 	"testing"
+
 	"orders-api/internal/domain"
 	"orders-api/internal/usecases"
+
+	"github.com/stretchr/testify/assert"
 )
 
 // MockOrderRepository simula la base de datos de órdenes en memoria
@@ -45,10 +48,10 @@ func (m *MockOrderRepository) GetAll() ([]domain.Order, error) {
 
 // MockExternalService simula las llamadas HTTP a users, inventory y notifications
 type MockExternalService struct {
-	ShouldFailUser      bool
-	ShouldFailStock     bool
-	UserEmail           string
-	ProductUnitPrice    float64
+	ShouldFailUser     bool
+	ShouldFailStock    bool
+	UserEmail          string
+	ProductUnitPrice   float64
 }
 
 func (m *MockExternalService) CheckUser(userID int64) (bool, string, error) {
@@ -68,13 +71,12 @@ func (m *MockExternalService) DeductStock(productID int64, quantity int) (float6
 	}
 	price := m.ProductUnitPrice
 	if price == 0 {
-		price = 25.0 // Precio por defecto por unidad
+		price = 25.0
 	}
 	return price * float64(quantity), nil
 }
 
 func (m *MockExternalService) SendNotification(userID int64, email, message string) error {
-	// Simula el envío sin fallar
 	return nil
 }
 
@@ -90,18 +92,11 @@ func TestCreateOrderSuccess(t *testing.T) {
 	}
 
 	order, err := service.CreateOrder(1, items)
-	if err != nil {
-		t.Fatalf("no esperaba error al crear orden: %v", err)
-	}
-
-	if order.ID != 1 || order.Status != "COMPLETED" {
-		t.Errorf("estado u orden incorrecta: %+v", order)
-	}
-
-	// Comprobamos que calculó bien el precio total (50.0 * 2 = 100.0)
-	if order.TotalPrice != 100.0 {
-		t.Errorf("esperaba un precio total de 100.0, obtuve %.2f", order.TotalPrice)
-	}
+	assert.NoError(t, err)
+	assert.NotNil(t, order)
+	assert.Equal(t, int64(1), order.ID)
+	assert.Equal(t, "COMPLETED", order.Status)
+	assert.Equal(t, 100.0, order.TotalPrice)
 }
 
 func TestCreateOrderUserNotFound(t *testing.T) {
@@ -116,7 +111,48 @@ func TestCreateOrderUserNotFound(t *testing.T) {
 	}
 
 	_, err := service.CreateOrder(99, items)
-	if err == nil {
-		t.Error("esperaba un error porque el usuario no existe, pero obtuve nil")
+	assert.Error(t, err)
+}
+
+func TestCreateOrderStockError(t *testing.T) {
+	mockRepo := NewMockOrderRepository()
+	mockExt := &MockExternalService{
+		ShouldFailStock: true,
 	}
+	service := usecases.NewOrderService(mockRepo, mockExt)
+
+	items := []domain.OrderItem{
+		{ProductID: 999, Quantity: 1},
+	}
+
+	_, err := service.CreateOrder(1, items)
+	assert.Error(t, err)
+}
+
+func TestGetOrder(t *testing.T) {
+	mockRepo := NewMockOrderRepository()
+	mockExt := &MockExternalService{}
+	service := usecases.NewOrderService(mockRepo, mockExt)
+
+	// Guardar una orden directamente en el repo de prueba
+	savedOrder := &domain.Order{UserID: 1, TotalPrice: 50.0, Status: "COMPLETED"}
+	_ = mockRepo.Save(savedOrder)
+
+	order, err := service.GetOrder(savedOrder.ID)
+	assert.NoError(t, err)
+	assert.NotNil(t, order)
+	assert.Equal(t, savedOrder.ID, order.ID)
+}
+
+func TestListOrders(t *testing.T) {
+	mockRepo := NewMockOrderRepository()
+	mockExt := &MockExternalService{}
+	service := usecases.NewOrderService(mockRepo, mockExt)
+
+	savedOrder := &domain.Order{UserID: 1, TotalPrice: 75.0, Status: "COMPLETED"}
+	_ = mockRepo.Save(savedOrder)
+
+	orders, err := service.ListOrders()
+	assert.NoError(t, err)
+	assert.Len(t, orders, 1)
 }

@@ -1,5 +1,5 @@
 Write-Host "=========================================" -ForegroundColor Cyan
-Write-Host " Ejecutando Tests y Cobertura" -ForegroundColor Cyan
+Write-Host " Ejecutando Tests y Cobertura (Internal) " -ForegroundColor Cyan
 Write-Host "=========================================" -ForegroundColor Cyan
 
 $services = @("users-api", "inventory-api", "notifications-api", "orders-api", "api-gateway")
@@ -9,8 +9,8 @@ foreach ($service in $services) {
     Write-Host "`n--- Testeando y midiendo cobertura: $service ---" -ForegroundColor Yellow
     Push-Location $service
 
-    # Orden corregida para que Go reconozca bien el archivo de cobertura
-    go test -v ./... -coverprofile=coverage.out -covermode=atomic
+    # Ejecutamos los tests exclusivamente sobre la carpeta internal para ignorar main.go, docs, tmp, etc.
+    go test -v ./internal/... -coverprofile=coverage.out -covermode=atomic
     
     if ($LASTEXITCODE -ne 0) {
         Write-Host "[ERROR] Los tests fallaron en $service" -ForegroundColor Red

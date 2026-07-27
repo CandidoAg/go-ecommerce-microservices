@@ -25,4 +25,5 @@ build-errors.log
 Thumbs.db
 
 # covertura files
+**/**/coverage
 */coverage
