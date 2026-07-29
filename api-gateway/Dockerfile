@@ -5,7 +5,7 @@ RUN go install github.com/swaggo/swag/cmd/swag@latest
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN /go/bin/swag init -g cmd/main.go --output ./docs || /go/bin/swag init -g main.go --output ./docs || true
+RUN /go/bin/swag init -g main.go --output ./docs || true
 RUN CGO_ENABLED=0 GOOS=linux go build -o main .
 
 FROM alpine:latest
