@@ -58,20 +58,10 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build base image on runner
+      - name: Build local base image for Buildx
         run: |
-          docker build -t go-microservice-base:latest -f Dockerfile.builder .
+          docker build --load -t go-microservice-base:latest -f Dockerfile.builder .
 
-      - name: Build and push Docker image to GitHub Packages
-        uses: docker/build-push-action@v5
-        with:
-          context: ./${{ matrix.service }}
-          file: ./${{ matrix.service }}/Dockerfile
-          push: true
-          tags: |
-            ghcr.io/${{ steps.string_ops.outputs.lowercase }}/${{ matrix.service }}:${{ github.ref_name }}
-            ghcr.io/${{ steps.string_ops.outputs.lowercase }}/${{ matrix.service }}:latest
-             
       - name: Build and push Docker image to GitHub Packages
         uses: docker/build-push-action@v5
         with:
