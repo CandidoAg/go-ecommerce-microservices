@@ -7,26 +7,30 @@ A robust, distributed e-commerce backend built with **Go (Golang)**, **Gin Frame
 The system is split into autonomous microservices, each managing its own data store and communicating internally within the isolated Kubernetes cluster network. Only the **API Gateway** is accessed via port forwarding.
 
 ```text
-                ┌────────────────────────────────────────────────────────┐
-                │             KUBERNETES CLUSTER (MINIKUBE)              │
-                │                                                        │
-                │   ┌──────────────┐          ┌──────────────────────┐   │
-                │   │ users-service│◄─────────┤     orders-service   │   │
-                │   │  (users.db)  │  HTTP    │   (orders.db)        │   │
-                │   └──────────────┘          └──────────┬───────────┘   │
-                │                                        │               │
-┌──────────────┐                                         │ Async         │
-│ Developer /  │    HTTP                                 ▼               │
-│ Port-Forward ├───────────► ┌──────────────────────┐ ┌──────────────────────┐
-└──────────────┘             │         gateway      │ │ notifications-service│
- (Puerto 8000)               │ (RateLimit/JWT/Proxy)│ │  (Sin DB / Interno)  │
-                             └──────────┬───────────┘ └──────────────────────┘
-                                        │ HTTP
-                                        ▼
-                             ┌──────────────────────┐
-                             │  inventory-service   │
-                             │   (inventory.db)     │
-                             └──────────────────────┘
+               ┌────────────────────────────────────────────────────────┐
+               │         KUBERNETES CLUSTER (MINIKUBE)                  │
+               │                                                        │
+               │   ┌──────────────┐          ┌──────────────────────┐   │
+               │   │ users-service│◄─────────┤    orders-service    │   │
+               │   │  (users.db)  │  HTTP    │   (orders.db)        │   │
+               │   └──────────────┘          └──────────┬───────────┘   │
+               │                                        │               │
+┌─────────────┐│                                        │ Async         │
+│  Internet   ││                                        ▼               │
+│ (Cloudflare)││                               ┌──────────────────────┐ │
+└──────┬──────┘│                               │ notification-service │ │
+       │       │                               │  (Sin DB / Interno)  │ │
+       │       │    ┌──────────────────────┐   └──────────────────────┘ │
+       └───────┼───►│       gateway        │                            │
+  Quick Tunnel │    │(RateLimit/JWT/Proxy) │                            │
+ (Port 8000)   │    └──────────┬───────────┘                            │
+               │               │ HTTP                                   │
+               │               ▼                                        │
+               │    ┌──────────────────────┐                            │
+               │    │  inventory-service   │                            │
+               │    │   (inventory.db)     │                            │
+               │    └──────────────────────┘                            │
+               └────────────────────────────────────────────────────────┘
 ```
 
 ## 📦 Services Included
@@ -77,9 +81,16 @@ Since Kubernetes isolates services internally within the cluster, you must open 
 kubectl port-forward svc/gateway 8000:8000
 ```
 
-Once the port forwarding is active, you can access:
+### 4. Public Exposure via Cloudflare Quick Tunnel (Instant)
+If you want to expose your API Gateway securely to the public internet instantly without creating accounts, tokens, or configuring routing rules, you can use **Cloudflare Quick Tunnels**:
 
-* API Gateway Swagger UI: `http://localhost:8000/swagger/index.html`
+1. Download the standalone official binary or installer (e.g., [cloudflared-windows-amd64.msi](https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.msi)).
+2. While your `port-forward` is active on port 8000, run this command in your terminal:
+   ```bash
+   cloudflared tunnel --url http://localhost:8000
+   ```
+
+This will generate a secure public URL automatically (e.g., https://<random-name>.trycloudflare.com) that maps directly to your local Minikube gateway, adapting the Swagger endpoints and responses dynamically.
 
 ## 📄 License
 

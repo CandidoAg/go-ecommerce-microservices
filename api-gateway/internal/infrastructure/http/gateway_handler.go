@@ -53,7 +53,7 @@ func (h *GatewayHandler) GenerateTestToken(c *gin.Context) {
 	reqUsers.Header.Set("X-Gateway-Secret", "secreto-interno-entre-gateway-y-microservicios")
 	reqUsers.Header.Set("X-User-Role", "admin")
 	reqUsers.Header.Set("X-User-ID", "0")
-	
+
 	client := &http.Client{}
 	resp, err := client.Do(reqUsers)
 	if err != nil {
@@ -106,58 +106,64 @@ func (h *GatewayHandler) GenerateTestToken(c *gin.Context) {
 }
 
 func (h *GatewayHandler) RegisterRoutes(router *gin.Engine) {
-    router.Use(StructuredLoggerMiddleware("api-gateway"))
+	router.Use(StructuredLoggerMiddleware("api-gateway"))
 
-    router.Use(RequestIDMiddleware())
+	router.Use(RequestIDMiddleware())
 
-    router.Use(func(c *gin.Context) {
-        c.Writer.Header().Set("X-Frame-Options", "DENY")
-        c.Writer.Header().Set("X-Content-Type-Options", "nosniff")
-        c.Writer.Header().Set("X-XSS-Protection", "1; mode=block")
-        c.Writer.Header().Set("Content-Security-Policy", "default-src 'self' 'unsafe-inline' 'unsafe-eval' https: data:")
-        c.Next()
-    })
+	router.Use(func(c *gin.Context) {
+		c.Writer.Header().Set("X-Frame-Options", "DENY")
+		c.Writer.Header().Set("X-Content-Type-Options", "nosniff")
+		c.Writer.Header().Set("X-XSS-Protection", "1; mode=block")
+		c.Writer.Header().Set("Content-Security-Policy", "default-src 'self' 'unsafe-inline' 'unsafe-eval' https: data:")
+		c.Next()
+	})
 
-    limiter := NewRateLimiter(10.0, 20)
-    router.Use(limiter.Middleware())
+	limiter := NewRateLimiter(10.0, 20)
+	router.Use(limiter.Middleware())
 
-    router.Use(func(c *gin.Context) {
-        c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
-        c.Writer.Header().Set("Access-Control-Allow-Credentials", "true")
-        c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, Authorization, accept, origin, Cache-Control, X-Requested-With, X-Request-ID")
-        c.Writer.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS, GET, PUT, DELETE")
-        if c.Request.Method == "OPTIONS" {
-            c.AbortWithStatus(204)
-            return
-        }
-        c.Next()
-    })
+	router.Use(func(c *gin.Context) {
+		c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
+		c.Writer.Header().Set("Access-Control-Allow-Credentials", "true")
+		c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, Authorization, accept, origin, Cache-Control, X-Requested-With, X-Request-ID")
+		c.Writer.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS, GET, PUT, DELETE")
+		if c.Request.Method == "OPTIONS" {
+			c.AbortWithStatus(204)
+			return
+		}
+		c.Next()
+	})
 
-    router.GET("/", h.Welcome)
-    router.POST("/auth/login", h.GenerateTestToken)
+	router.GET("/", h.Welcome)
+	router.POST("/auth/login", h.GenerateTestToken)
 
-    router.GET("/swagger", func(c *gin.Context) {
-        c.File("templates/swagger.html")
-    })
-    router.GET("/api/swagger/merged-doc.json", h.GetMergedSwagger)
-    router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler, ginSwagger.URL("/api/swagger/merged-doc.json")))
+	router.GET("/swagger", func(c *gin.Context) {
+		c.File("templates/swagger.html")
+	})
+	router.GET("/api/swagger/merged-doc.json", h.GetMergedSwagger)
+	router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler, ginSwagger.URL("/api/swagger/merged-doc.json")))
 
-    protected := router.Group("/")
-    protected.Use(JWTMiddleware())
-    {
-        protected.Any("/orders/*any", h.ReverseProxy)
-        protected.Any("/orders", h.ReverseProxy)
-        protected.Any("/users/*any", h.ReverseProxy)
-        protected.Any("/users", h.ReverseProxy)
-        protected.Any("/products/*any", h.ReverseProxy)
-        protected.Any("/products", h.ReverseProxy)
-    }
+	protected := router.Group("/")
+	protected.Use(JWTMiddleware())
+	{
+		protected.Any("/orders/*any", h.ReverseProxy)
+		protected.Any("/orders", h.ReverseProxy)
+		protected.Any("/users/*any", h.ReverseProxy)
+		protected.Any("/users", h.ReverseProxy)
+		protected.Any("/products/*any", h.ReverseProxy)
+		protected.Any("/products", h.ReverseProxy)
+	}
 }
 
 func (h *GatewayHandler) Welcome(c *gin.Context) {
+	scheme := "http"
+	if c.Request.TLS != nil || c.GetHeader("X-Forwarded-Proto") == "https" {
+		scheme = "https"
+	}
+	host := c.Request.Host
+
 	c.JSON(http.StatusOK, gin.H{
 		"message":     "Bienvenido al E-commerce API Gateway",
-		"swagger_hub": "http://localhost:8000/swagger/index.html",
+		"swagger_hub": fmt.Sprintf("%s://%s/swagger/index.html", scheme, host),
 	})
 }
 
@@ -199,7 +205,7 @@ func (h *GatewayHandler) ReverseProxy(c *gin.Context) {
 	if role, exists := c.Get("user_role"); exists {
 		req.Header.Set("X-User-Role", fmt.Sprintf("%v", role))
 	}
-	
+
 	if reqID, exists := c.Get("X-Request-ID"); exists {
 		req.Header.Set("X-Request-ID", fmt.Sprintf("%v", reqID))
 	}
