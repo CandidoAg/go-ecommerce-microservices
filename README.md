@@ -7,30 +7,38 @@ A robust, distributed e-commerce backend built with **Go (Golang)**, **Gin Frame
 The system is split into autonomous microservices, each managing its own data store and communicating internally within the isolated Kubernetes cluster network. Only the **API Gateway** is accessed via port forwarding.
 
 ```text
-               ┌────────────────────────────────────────────────────────┐
-               │         KUBERNETES CLUSTER (MINIKUBE)                  │
-               │                                                        │
-               │   ┌──────────────┐          ┌──────────────────────┐   │
-               │   │ users-service│◄─────────┤    orders-service    │   │
-               │   │  (users.db)  │  HTTP    │   (orders.db)        │   │
-               │   └──────────────┘          └──────────┬───────────┘   │
-               │                                        │               │
-┌─────────────┐│                                        │ Async         │
-│  Internet   ││                                        ▼               │
-│ (Cloudflare)││                               ┌──────────────────────┐ │
-└──────┬──────┘│                               │ notification-service │ │
-       │       │                               │  (Sin DB / Interno)  │ │
-       │       │    ┌──────────────────────┐   └──────────────────────┘ │
-       └───────┼───►│       gateway        │                            │
-  Quick Tunnel │    │(RateLimit/JWT/Proxy) │                            │
- (Port 8000)   │    └──────────┬───────────┘                            │
-               │               │ HTTP                                   │
-               │               ▼                                        │
-               │    ┌──────────────────────┐                            │
-               │    │  inventory-service   │                            │
-               │    │   (inventory.db)     │                            │
-               │    └──────────────────────┘                            │
-               └────────────────────────────────────────────────────────┘
+               ┌─────────────────────────────────────────────────────────────────────────────┐
+               │                        KUBERNETES CLUSTER (MINIKUBE)                        │
+               │                                                                             │
+┌─────────────┐│                                                                             │
+│  Internet   ││                                                                             │
+│(Cloudflare) ││                                                                             │
+└──────┬──────┘│                                                                             │
+       │       │                                                                             │
+       │       │  Quick Tunnel (Puerto 8000)                                                 │
+       └───────┼───────────────────────────────────────┐                                     │
+               │                                       ▼                                     │
+               │                        ┌────────────────────────────┐                       │
+               │                        │          gateway           │                       │
+               │                        │   (RateLimit/JWT/Proxy)    │                       │
+               │                        └┬────────────┬────────────┬─┘                       │
+               │                         │            │            │                         │
+               │             ┌───────────┘            │            └──────────┐              │
+               │             ▼                        ▼                       ▼              │
+               │      ┌──────────────┐  HTTP  ┌──────────────┐  HTTP   ┌──────────────┐      │
+               │      │ users-service│◄───────┤orders-service│────────►│  inventory-  │      │
+               │      │  (users.db)  │        │ (orders.db)  │         │   service    │      │
+               │      └──────────────┘        │  HTTP        │         │(inventory.db)│      │
+               │                              └──────┬───────┘         └──────────────┘      │
+               │                                     │                                       │
+               │                                     │ HTTP                                  │
+               │                                     ▼                                       │
+               │                            ┌─────────────────┐                              │
+               │                            │  notifications- │                              │
+               │                            │     service     │                              │
+               │                            │ (Sin DB/Interno)│                              │
+               │                            └─────────────────┘                              │
+               └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ## 📦 Services Included
