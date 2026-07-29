@@ -1,10 +1,11 @@
-FROM golang:alpine AS builder
+FROM go-microservice-base:latest AS builder
 WORKDIR /app
-RUN apk add --no-cache git
-RUN go install github.com/swaggo/swag/cmd/swag@latest
+
 COPY go.mod go.sum ./
 RUN go mod download
+
 COPY . .
+
 RUN /go/bin/swag init -g cmd/main.go --output ./docs || /go/bin/swag init -g main.go --output ./docs || true
 RUN CGO_ENABLED=0 GOOS=linux go build -o main .
 
@@ -13,5 +14,6 @@ WORKDIR /app
 RUN mkdir -p /app/data
 COPY --from=builder /app/main .
 COPY --from=builder /app/docs ./docs
-EXPOSE 8083
+
+EXPOSE 8000 
 CMD ["./main"]

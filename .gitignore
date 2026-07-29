@@ -27,3 +27,6 @@ Thumbs.db
 # covertura files
 **/**/coverage
 */coverage
+
+## build-cache
+.build-cache/*.txt

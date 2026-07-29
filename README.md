@@ -1,37 +1,32 @@
 # E-Commerce Microservices Platform 🚀
 
-A robust, distributed e-commerce backend built with **Go (Golang)**, **Gin Framework**, **Docker**, and modern security & observability patterns (**Zero Trust, API Gateway, Grafana, Loki, Promtail**).
+A robust, distributed e-commerce backend built with **Go (Golang)**, **Gin Framework**, orchestrated locally with **Kubernetes (Minikube)**, and modern security & observability patterns (**Zero Trust, API Gateway**).
 
 ## 🏛️ Architecture Overview
 
-The system is split into autonomous microservices, each managing its own data store and communicating internally via a secured private Docker network (`ecommerce-net`). Only the **API Gateway** is exposed publicly.
+The system is split into autonomous microservices, each managing its own data store and communicating internally within the isolated Kubernetes cluster network. Only the **API Gateway** is accessed via port forwarding.
 
 ```text
-               ┌────────────────────────────────────────────────────────┐
-               │                     RED DOCKER INTERNA                 │
-               │                                                        │
-               │   ┌──────────────┐          ┌──────────────────────┐   │
-               │   │  users-api   │◄─────────┤     orders-api       │   │
-               │   │  (users.db)  │  HTTP    │   (orders.db)        │   │
-               │   └──────────────┘          └──────────┬───────────┘   │
-               │                                        │               │
-┌──────────────┐                                         │ Async        │
-│ Client /     │    HTTP                                 ▼              │
-│ Frontend     ├───────────► ┌──────────────────────┐ ┌──────────────────────┐
-└──────────────┘             │     API Gateway      │ │  notifications-api   │
+                ┌────────────────────────────────────────────────────────┐
+                │             KUBERNETES CLUSTER (MINIKUBE)              │
+                │                                                        │
+                │   ┌──────────────┐          ┌──────────────────────┐   │
+                │   │ users-service│◄─────────┤     orders-service   │   │
+                │   │  (users.db)  │  HTTP    │   (orders.db)        │   │
+                │   └──────────────┘          └──────────┬───────────┘   │
+                │                                        │               │
+┌──────────────┐                                         │ Async         │
+│ Developer /  │    HTTP                                 ▼               │
+│ Port-Forward ├───────────► ┌──────────────────────┐ ┌──────────────────────┐
+└──────────────┘             │         gateway      │ │ notifications-service│
  (Puerto 8000)               │ (RateLimit/JWT/Proxy)│ │  (Sin DB / Interno)  │
- (Único expuesto)            └──────────┬───────────┘ └──────────────────────┘
+                             └──────────┬───────────┘ └──────────────────────┘
                                         │ HTTP
                                         ▼
                              ┌──────────────────────┐
-                             │    inventory-api     │
+                             │  inventory-service   │
                              │   (inventory.db)     │
                              └──────────────────────┘
-                                        ▲
-                                        │ Logs (Promtail Docker Socket)
-                                 ┌──────┴──────┐
-                                 │    Loki     │ ◄─── Grafana (Puerto 3000)
-                                 └─────────────┘
 ```
 
 ## 📦 Services Included
@@ -41,27 +36,50 @@ The system is split into autonomous microservices, each managing its own data st
 3. **`users-api`:** User profiles and authentication management.
 4. **`inventory-api`:** Product catalog and stock tracking.
 5. **`notifications-api`:** Asynchronous notification and alert dispatching service protected by internal shared secrets.
-6. **`adminer` (Port 8080):** Database management UI configured with passwordless login to inspect SQLite databases (`orders.db`, `users.db`, `inventory.db`) directly in real-time.
-7. **`Observability Stack`:** **Grafana** (Port 3000), **Loki**, and **Promtail** for centralized log aggregation.
+6. **`Adminer & Observability`:** Database management UI and Grafana/Loki/Promtail stack (can be exposed via `port-forward` if deployed in the cluster).
+
+## 🚀 Intelligent Deployment Script (`deploy.ps1`)
+
+To automate and optimize the local development workflow on **Minikube**, the project includes an intelligent PowerShell script (`deploy.ps1`) designed to solve typical code synchronization and caching challenges in containers.
+
+### How does the smart script work?
+1. **Timestamp-Based Change Detection (`.build-cache`):** Recursively inspects `.go` source files inside each microservice folder (`api-gateway`, `orders-api`, etc.). If a service has no modifications since the last deployment, **it skips compilation** to save valuable time.
+2. **Isolated Build Without Cache (`--no-cache`):** When code changes are detected, it dynamically moves into the respective service directory to compile cleanly using its own dedicated `go.mod` and Dockerfile context.
+3. **Deep Cache Purging in Minikube:** Prevents the common Kubernetes issue where images tagged as `:latest` stay stuck in Minikube's internal container storage. Before loading the fresh image, the script executes an internal command (`minikube ssh -- docker rmi -f`) to wipe out stale layers.
+4. **Forced Hot Reload (Rollout / Patch):** Applies Kubernetes manifests and dynamically patches the deployment annotations (`restartedAt`) to force the cluster to terminate old pods and instantly spin up new ones with the updated code.
 
 ## 🛡️ Security & Zero Trust Architecture
 
-- **Defense in Depth:** Microservices are isolated in an internal bridge network (`ecommerce-net`).
+- **Defense in Depth:** Microservices are isolated within the internal Kubernetes cluster namespaces and services.
 - **Zero Trust Internal Routing:** Inter-service requests propagate cryptographically secured context headers (`X-Gateway-Secret`, `X-User-ID`, `X-User-Role`) to prevent IDOR and BOLA vulnerabilities.
 - **Perimeter Control:** Rate limiting and security headers enforced at the API Gateway.
 
-## 🚀 Getting Started with Docker
+## 🕹️ Getting Started & Local Workflow (Minikube)
 
-Make sure you have [Docker](https://www.docker.com/) and Docker Compose installed.
+Make sure you have [Docker](https://www.docker.com/), [Minikube](https://minikube.sigs.k8s.io/), and [Kubectl](https://kubernetes.io/docs/tasks/tools/) installed.
 
-1. Clone the repository and navigate to the root directory.
-2. Build and run all microservices and the observability stack:
-   ```bash
-   docker compose up --build
-   ```
-3. Access the **API Gateway Swagger UI** at: `http://localhost:8000/swagger/index.html`
-4. Access **Adminer (Database GUI)** at: `http://localhost:8080`
-5. Access **Grafana Dashboards** at: `http://localhost:3000` (Credentials: `admin` / `admin`)
+### 1. Start Minikube
+```bash
+minikube start
+```
+
+### 2.Deploy or Update using the Intelligent Script
+Every time you make code changes in your microservices, run the script in PowerShell:
+
+```powershell
+.\deploy.ps1
+```
+
+### 3. Expose and Access the API Gateway (`Port-Forward`)
+Since Kubernetes isolates services internally within the cluster, you must open a tunnel from your host machine using `kubectl port-forward` to test the API via browser, Postman, or curl:
+
+```powershell
+kubectl port-forward svc/gateway 8000:8000
+```
+
+Once the port forwarding is active, you can access:
+
+* API Gateway Swagger UI: `http://localhost:8000/swagger/index.html`
 
 ## 📄 License
 

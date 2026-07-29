@@ -157,7 +157,7 @@ func (h *GatewayHandler) RegisterRoutes(router *gin.Engine) {
 func (h *GatewayHandler) Welcome(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"message":     "Bienvenido al E-commerce API Gateway",
-		"swagger_hub": "http://localhost:8000/swagger",
+		"swagger_hub": "http://localhost:8000/swagger/index.html",
 	})
 }
 
